@@ -1,0 +1,40 @@
+name: Telemetry API CI Pipeline
+
+# Trigger the pipeline every time code is pushed to the 'main' branch
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+    # 1. Grab the code from the repository
+    - name: Checkout Code
+      uses: actions/checkout@v3
+
+    # 2. Set up a Python environment
+    - name: Set up Python 3.11
+      uses: actions/setup-python@v4
+      with:
+        python-version: "3.11"
+
+    # 3. Install dependencies
+    - name: Install Dependencies
+      run: |
+        cd ingestion-api
+        python -m pip install --upgrade pip
+        pip install fastapi uvicorn pydantic pytest httpx
+
+    # 4. Run the automated tests
+    - name: Run Pytest
+      run: |
+        cd ingestion-api
+        pytest test_main.py
+
+    # 5. Build the Docker Image to ensure the Dockerfile isn't broken
+    - name: Build Docker Image
+      run: |
+        cd ingestion-api
+        docker build -t telemetry-api:${{ github.sha }} .

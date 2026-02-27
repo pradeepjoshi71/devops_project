@@ -1,0 +1,48 @@
+---
+# 1. The Deployment: Tells Kubernetes how to run your app
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: telemetry-api
+  labels:
+    app: telemetry-api
+spec:
+  replicas: 2 # We want high availability, so run 2 copies (pods)!
+  selector:
+    matchLabels:
+      app: telemetry-api
+  template:
+    metadata:
+      labels:
+        app: telemetry-api
+    spec:
+      containers:
+      - name: telemetry-api
+        image: telemetry-api:1.0
+        # VERY IMPORTANT: Tell K8s to use the local image we just loaded, not look on the internet
+        imagePullPolicy: Never 
+        ports:
+        - containerPort: 8000
+        # Resource limits are a best practice so one app doesn't crash the cluster
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "100m"
+          limits:
+            memory: "128Mi"
+            cpu: "250m"
+
+---
+# 2. The Service: Gives our app a stable internal IP address
+apiVersion: v1
+kind: Service
+metadata:
+  name: telemetry-service
+spec:
+  selector:
+    app: telemetry-api
+  ports:
+    - protocol: TCP
+      port: 80 # The port other apps in the cluster will use
+      targetPort: 8000 # The port your FastAPI app is actually listening on
+  type: ClusterIP
